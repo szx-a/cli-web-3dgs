@@ -588,7 +588,7 @@ python installer\gsflow_installer.py
    * 用 **uv** 建虚拟环境 `env\venv`（不污染系统 Python）；
    * 把 `src` 通过 `.pth` 挂进环境（无需 `pip install -e .`）；
    * 安装依赖（`requirements.txt`）与 **torch cu128 + gsplat 1.5.3**（约 2.6 GB）；
-   * 下载外部工具与权重（ffmpeg/COLMAP/VGG16 等，可跳过）；
+   * 下载外部工具与权重（ffmpeg/COLMAP/VGG16 等，如有可跳过）；
    * 生成 `config\config.toml` 并把 `workspace_dir` 指向本机；
    * 最后自动跑一次 `gsflow doctor` 自检。
 4. 安装完成后校验（三条都应成功）：
