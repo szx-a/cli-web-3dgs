@@ -133,6 +133,10 @@
               <option value="official">official（官方对齐：不透明度重置 + absgrad + SH 递增 + 高容量，实测 LPIPS 最优）</option>
             </select>
           </label>
+          <label class="grow">学习率预热比例（warmup_ratio）
+            <input id="p-warmup-ratio" type="number" step="0.01" min="0" max="0.3" value="0.08"
+                   title="前 N% 步数线性预热到峰值，余下余弦退火到 1/10；0 = 关闭">
+          </label>
           <label class="grow">迭代次数
             <input id="p-train-iters" type="number" step="1000" value="30000">
           </label>

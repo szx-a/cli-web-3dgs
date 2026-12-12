@@ -661,6 +661,22 @@ def lr_at(step_idx: int, peak: float, min_ratio: float,
     return min_lr + 0.5 * (peak - min_lr) * (1.0 + math.cos(math.pi * prog))
 
 
+def resolve_warmup(warmup_iters: int, warmup_ratio: float, total: int) -> int:
+    """把"绝对步数"与"占总步数比例"合成实际预热步数。
+
+    用户方案（RoDyGS 等验证）：**前 5%~10% 步数线性预热**。
+    两种写法都给，取较大者：
+      * `warmup_iters`（绝对，兼容旧配置）
+      * `warmup_ratio`（比例，随 iterations 自动缩放，适合 30k / 60k / 100k 混用）
+
+    返回 0 表示不预热；上限钳到 `total - 1`，避免整段训练都在预热。
+    """
+    total = max(int(total), 1)
+    w_abs = max(int(warmup_iters or 0), 0)
+    w_ratio = int(round(float(warmup_ratio or 0.0) * total))
+    return max(0, min(max(w_abs, w_ratio), total - 1))
+
+
 def _quantile(values, q: float) -> float:
     """取分位数（0..1）。
 
@@ -1132,8 +1148,9 @@ def train(cfg: TrainConfig, ctx) -> dict:
     # ---- 学习率调度：线性预热 + 余弦退火（用户方案第 1 项）----
     # 曲线本体是模块级的 `lr_at()`（便于用解析端点单测）；
     # 这里只把配置读成常量，避免闭包内重复读 cfg。
-    _WARM = int(getattr(cfg, "warmup_iters", 0) or 0)
     _TOTAL = max(int(cfg.iterations), 1)
+    _WARM = resolve_warmup(int(getattr(cfg, "warmup_iters", 0) or 0),
+                           float(getattr(cfg, "warmup_ratio", 0.0) or 0.0), _TOTAL)
     _MINR = float(getattr(cfg, "lr_min_ratio", 0.1) or 0.1)
 
     def _lr_at(step_idx: int, peak: float) -> float:

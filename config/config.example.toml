@@ -132,6 +132,7 @@ min_opacity_final = 0.0
 lr_opacities = 0.025
 lr_schedule = "cosine"
 warmup_iters = 0
+warmup_ratio = 0.08
 lr_min_ratio = 0.1
 lr_quats = 0.001
 lambda_lpips = 0.0

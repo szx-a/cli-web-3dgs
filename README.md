@@ -571,6 +571,42 @@ GUI 里同样可选：训练表单的**密度控制算法**下拉框（`builtin`
 > 复现：`scripts\gpu_python.cmd scripts\eval_jobs.py img5-off img5-absgs4 img5-mcmc`。
 
 <a id="sec-4"></a>
+### 3.16 学习率调度：线性预热 + 余弦退火（默认已开启）
+
+社区（RoDyGS 等）验证的做法，也是用户方案 A1：**前 5%~10% 步数线性预热**，
+其余**余弦退火到峰值的 1/10**。四元数（旋转流形）与尺度（对数域）在训练初期对步长极敏感，
+预热能避免它们被早期的坏梯度"甩"出好区域。
+
+预热段（线性升温到峰值）：
+
+$$
+\mathrm{lr}(t)=\mathrm{lr}_{\mathrm{peak}}\cdot\frac{t}{W}\qquad(t<W)
+$$
+
+退火段（余弦降到峰值的 min-ratio 倍）：
+
+$$
+\mathrm{lr}(t)=\mathrm{lr}_{\mathrm{min}}+\frac{1}{2}\left(\mathrm{lr}_{\mathrm{peak}}-\mathrm{lr}_{\mathrm{min}}\right)\left(1+\cos\left(\pi\frac{t-W}{T-W}\right)\right)\qquad(t\ge W)
+$$
+
+其中 $W$ 是预热步数、$T$ 是总步数，下限 $\mathrm{lr}_{\mathrm{min}}$ 取 $\mathrm{lr}_{\mathrm{peak}}$ 的 `lr_min_ratio` 倍（默认 0.1）。
+
+| 配置 | 默认 | 说明 |
+|---|---|---|
+| `train.lr_schedule` | `cosine` | `exp` 保留用于复现历史结果 |
+| `train.warmup_ratio` | **0.08** | 按总步数的比例预热（30k → 2400 步；60k → 4800 步）|
+| `train.warmup_iters` | 0 | 绝对步数（兼容旧配置）；实际取 `max(绝对, 比例)` |
+| `train.lr_min_ratio` | 0.1 | 退火下限 = 峰值的 1/10 |
+
+```powershell
+# 关闭预热（做 A/B 用）
+scripts\gsflow.cmd run --video data\x.mp4 --job-id ab --preset official --set train.warmup_ratio=0
+```
+
+> 实现位置：`src/gsflow/trainers/gsplat_trainer.py` 的模块级 `lr_at()` 与 `resolve_warmup()`
+> （**手动实现**，不用 `CosineAnnealingLR` —— 密度控制会替换参数对象，调度器引用会失效）。
+> GUI 训练表单里也有「学习率预热比例」输入框。
+
 ## 四、安装
 
 <a id="sec-A"></a>

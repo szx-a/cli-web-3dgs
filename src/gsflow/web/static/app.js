@@ -153,6 +153,8 @@ function collectParams() {
   put('train.mask_loss_until', $('p-train-maskloss').value);
   // LPIPS 算法选择（2026-11-01）：backend / 输入尺寸 / 权重。
   // `off` 时训练端等价于 λ=0（并跳过评测的 LPIPS 计算），不必再手动改 λ。
+  // 学习率预热比例（用户方案 A1：前 5%~10% 线性预热 + 余弦退火）
+  put('train.warmup_ratio', $('p-warmup-ratio') ? $('p-warmup-ratio').value : 0.08);
   put('train.lpips_backend', $('p-lpips-backend') ? $('p-lpips-backend').value : 'vgg16');
   put('train.lpips_size', $('p-lpips-size') ? $('p-lpips-size').value : 224);
   put('train.lambda_lpips', $('p-train-lpips') ? $('p-train-lpips').value : 0);
@@ -528,7 +530,7 @@ $('btn-reset-config').onclick = async () => { await api('/api/config/reset', { m
   'p-frames-fps', 'p-frames-long', 'p-colmap-matcher', 'p-train-backend', 'p-train-preset',
   'p-train-iters',
   'p-train-res', 'p-train-cap', 'p-train-densify', 'p-train-maskloss',
-  'p-lpips-backend', 'p-lpips-size', 'p-train-lpips',
+  'p-lpips-backend', 'p-lpips-size', 'p-train-lpips', 'p-warmup-ratio',
   'p-densify-strategy', 'p-mcmc-noise',
   'p-train-opacityclean', 'p-train-opacityparam',
   'p-export-formats', 'p-mesh-method', 'p-mesh-depth', 'p-mesh-tris', 'p-mesh-smooth',
