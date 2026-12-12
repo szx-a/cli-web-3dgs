@@ -517,8 +517,17 @@ class ExportStage(Stage):
 
     # ------------------------------------------------------------------ 读取
     @staticmethod
-    def _find_ply(job_dir: Path) -> Path | None:
-        """挑要导出的 point_cloud.ply —— **优先挑指标最佳的检查点，而不是最后一个**。
+    def _find_ply(job_dir: Path, policy: str = "final") -> Path | None:
+        """挑要导出的 point_cloud.ply。
+
+        `policy`（来自 `export.checkpoint`）：
+          * `"final"`（**默认**）—— 取迭代数最大的检查点。
+          * `"best"` —— 按 `best_ply` / `psnr_curve` 峰值挑。仅当你确实观察到
+            过训练退化（历史记录：8000 步 26.45 dB → 15000 步 21.26 dB）时才用。
+
+        ⚠ 2026-12-12 实测：训练期 PSNR 的判别力很弱。三个作业的“最佳检查点”在留出集上
+        比末步差 4~10 dB（solid-v3 31.05 vs 35.38；q5e4 24.52 vs 34.88），
+        所以默认改为末步。原文保留供参考：
 
         为什么不是"最后一个"：3DGS 在小规模环绕拍摄上常见"过训练"——
         密度控制后期不断加密，拟合反而变差。真实素材实测：
@@ -548,6 +557,13 @@ class ExportStage(Stage):
         def iteration(p: Path) -> int:
             m = re.search(r"iteration_(\d+)", str(p))
             return int(m.group(1)) if m else -1
+
+        # ---- policy="final"（默认）：直接取迭代最大的检查点 ----
+        if str(policy or "final").strip().lower() in ("final", "last", "latest"):
+            if not base.exists():
+                return None
+            _cands = list(base.rglob("point_cloud.ply"))
+            return max(_cands, key=iteration) if _cands else None
 
         # 1) 训练阶段直接记下的最佳检查点
         #    注意 Path("") 会解析成当前目录且 .exists() 为真，必须先用字符串长度兜住，

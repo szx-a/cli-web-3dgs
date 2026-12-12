@@ -30,9 +30,22 @@ W = H = 512
 
 
 def latest_ply(jd: Path) -> Path:
-    # ⚠ 必须按**修改时间**取最新：实验作业是从旧作业整目录复制的，
-    # 里面带着旧的 iteration_60000；按序号排会拿到那个旧检查点
-    # （实测 img5-dense 曾因此评出与 solid-v3 完全相同的数字）。
+    """优先用导出时**实际选用**的检查点（manifest.source_ply）。
+
+    为什么：训练会保存多个检查点（含 best_psnr），而导出选的可能是 best、
+    **不一定是最后一步**。按 mtime 取"最新"会拿到 iteration_N（末步），
+    与用户手里的模型不是同一个 ⇒ A/B 对比失真。
+    """
+    import json as _json
+
+    man = jd / "05_export" / "manifest.json"
+    if man.exists():
+        try:
+            src = _json.loads(man.read_text(encoding="utf-8")).get("source_ply")
+            if src and Path(src).exists():
+                return Path(src)
+        except Exception:  # noqa: BLE001
+            pass
     return max((jd / "04_train" / "point_cloud").glob("*/point_cloud.ply"),
                key=lambda p: p.stat().st_mtime)
 
@@ -43,6 +56,14 @@ def sharp(x: np.ndarray) -> float:
 
 
 def main() -> int:
+    import argparse
+
+    ap = argparse.ArgumentParser()
+    ap.add_argument("jobs", nargs="+", help="作业名")
+    ap.add_argument("--ply", default="",
+                    help="显式指定检查点文件名（如 iteration_30000/point_cloud.ply），"
+                         "空 = 用 manifest.source_ply（导出实际选用的）")
+    args = ap.parse_args()
     fn = get_lpips("cuda", input_size=224)
     rows = []
     for job in sys.argv[1:]:
@@ -50,7 +71,15 @@ def main() -> int:
         if not (jd / "04_train" / "point_cloud").exists():
             print(f"  {job}: \u7f3a\u5c11\u68c0\u67e5\u70b9")
             continue
-        g = read_gaussians_full(latest_ply(jd))
+        if args.ply:
+            _p = jd / "04_train" / "point_cloud" / args.ply
+            if not _p.exists():
+                print(f"  {job}: 找不到 {_p}")
+                continue
+            g = read_gaussians_full(_p)
+            print(f"  {job}: 检查点 = {args.ply}")
+        else:
+            g = read_gaussians_full(latest_ply(jd))
         xyz = np.asarray(g["xyz"], np.float64)
         sc = np.asarray(g["scales"], np.float64).reshape(-1, 3)
         op = np.asarray(g["opacity"], np.float64).reshape(-1)

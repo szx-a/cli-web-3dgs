@@ -443,6 +443,9 @@ DEFAULTS: dict[str, Any] = {
         "glb_max_points": 800000,
         "glb_shrink": 1.0,
         "viewer_cdn": "",         # 留空则用本地静态查看器
+        # 导出哪个检查点：final = 末步（默认，实测最优）；best = 按训练期 PSNR 挑。
+        # 2026-12-12 实测：训练期 PSNR 判别力弱，"最佳检查点"在留出集上可能差 4~10 dB。
+        "checkpoint": "final",
 
         # ---- 网格提取（深度反投影 -> 泊松 -> 平滑 -> QEM 简化）----
         # 网格提取方法：

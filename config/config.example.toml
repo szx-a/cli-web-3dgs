@@ -153,6 +153,7 @@ formats = ["glb_points", "glb_gauss", "splat", "mesh", "viewer_html"]
 glb_max_points = 800000
 glb_shrink = 1.0
 viewer_cdn = ""
+checkpoint = "final"
 mesh_method = "2dgs"
 mesh_width = 640
 mesh_max_views = 80
